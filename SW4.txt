@@ -1,0 +1,96 @@
+==============================================================
+PROYECTO FINAL - FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+Instituto Tecnológico de las Américas (ITLA)
+Profesor: Onel Luis Pelegrino
+Estudiante: Diomedes Pimentel Hinojosa
+Matrícula: 20252113
+Dispositivo: SW4
+Rol: Switch de acceso inalámbrico (APs y WLC)
+Video: Video 1 (capa 2) y Video 3 (seguridad)
+==============================================================
+
+FUNCIÓN DEL DISPOSITIVO
+Conecta los puntos de acceso (AP-BIBLIOTECA y AP-LOBBY) y el WLC, todos en la VLAN 6, y sube al SWM1 por el puerto Gig0/1.
+
+TAREAS QUE CUBRE
+1 (hostname y banner), 2 (VLANs), 13 y 14 (seguridad y port-security con máximo 2 MAC)
+
+Paso 1: Configuré el nombre del equipo y el banner.
+enable
+configure terminal
+hostname SW4
+banner motd #Diomedes Pimentel Hinojosa- 20252113#
+
+Paso 2: Configuré Rapid-PVST y creé las VLAN de la tabla.
+spanning-tree mode rapid-pvst
+vlan 2
+ name Servidores
+vlan 3
+ name Empleados
+vlan 4
+ name Finanzas
+vlan 5
+ name TI
+vlan 6
+ name WIFI
+vlan 7
+ name Nativa
+ exit
+
+Paso 3: Configuré el trunk hacia SWM1 (VLAN nativa 7, solo VLAN 6 y 7) y puse los puertos de los APs (Fa0/2 y Fa0/3) y del WLC (Gig0/2) en la VLAN 6.
+interface g0/1
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 6,7
+interface range f0/2-3
+ switchport mode access
+ switchport access vlan 6
+interface g0/2
+ switchport mode access
+ switchport access vlan 6
+ end
+write memory
+
+Paso 4: Apliqué la seguridad (tareas 13 y 14): control de acceso por consola, DHCP snooping y DAI en la VLAN 6 (el puerto del WLC con ARP confiable porque tiene IP estática), port-security con máximo 2 MAC y violación shutdown, portfast con BPDU guard y puertos sin uso apagados.
+configure terminal
+line console 0
+ password Cisco123
+ login
+ exec-timeout 5 0
+ exit
+ip dhcp snooping
+no ip dhcp snooping information option
+ip dhcp snooping vlan 6
+ip arp inspection vlan 6
+interface g0/1
+ switchport nonegotiate
+ ip dhcp snooping trust
+ ip arp inspection trust
+ exit
+interface g0/2
+ ip arp inspection trust
+ exit
+interface range f0/2-3 , g0/2
+ switchport mode access
+ switchport nonegotiate
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation shutdown
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+ exit
+interface range f0/1 , f0/4-24
+ switchport mode access
+ shutdown
+ end
+write memory
+
+PRUEBAS
+show vlan brief
+show interfaces trunk
+show interfaces status
+show port-security
+show ip dhcp snooping
+show ip arp inspection

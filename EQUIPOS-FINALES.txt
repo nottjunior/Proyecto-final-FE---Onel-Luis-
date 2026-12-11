@@ -1,0 +1,31 @@
+==============================================================
+PROYECTO FINAL - FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+Instituto Tecnológico de las Américas (ITLA)
+Profesor: Onel Luis Pelegrino
+Estudiante: Diomedes Pimentel Hinojosa
+Matrícula: 20252113
+Dispositivo: Servidores, PCs, laptops y servidor Google
+Rol: Equipos finales
+Video: Video 2 (IPs) y Video 3 (inalámbrico)
+==============================================================
+
+Paso 1: Configuré las IPs estáticas de los servidores en la VLAN 2 (Desktop > IP Configuration > Static), todos con máscara 255.255.255.128 y gateway 21.13.74.129.
+MAIL: 21.13.74.130
+DNS-WEB_INTRANET: 21.13.74.131
+FTP: 21.13.74.132
+
+Paso 2: Configuré el servidor Google con IP estática.
+Google: 8.8.8.8, máscara 255.255.255.0, gateway 8.8.8.1
+
+Paso 3: Configuré las PCs por DHCP (Desktop > IP Configuration > DHCP): Academico, Docente, Empleado2, Empleado3, Empleado4, Finanzas y Admin_TI. Después de activar DHCP snooping renové la IP de cada una con:
+ipconfig /release
+ipconfig /renew
+
+Paso 4: Configuré las laptops inalámbricas.Conecté cada una a su red: Biblioteca al SSID Biblioteca, Corporativo al SSID Corporativos y Campus al SSID Campus, con WPA2-PSK, contraseña Cisco123 y DHCP.
+
+PRUEBAS
+ipconfig /all en cada PC y laptop (IP, gateway y DNS correctos)
+Desde Academico: ping a Docente, Empleado2, Finanzas, Admin_TI, 21.13.74.130 y 8.8.8.8
+Desde Docente: tracert 8.8.8.8
+Desde Admin_TI: ssh -l Admin 21.13.75.65 y ssh -l 20252113 21.13.75.65
+Desde las laptops: ping a 21.13.74.130 y a 8.8.8.8

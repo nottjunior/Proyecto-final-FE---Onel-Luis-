@@ -1,0 +1,71 @@
+==============================================================
+PROYECTO FINAL - FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+Instituto Tecnológico de las Américas (ITLA)
+Profesor: Onel Luis Pelegrino
+Estudiante: Diomedes Pimentel Hinojosa
+Matrícula: 20252113
+Dispositivo: R1
+Rol: Router de distribución, HSRP en standby (VLAN 300 y 500)
+Video: Video 2 (enrutamiento, DHCP relay y HSRP)
+==============================================================
+
+FUNCIÓN DEL DISPOSITIVO
+Es el gateway de respaldo (HSRP standby) de las VLAN 300 y 500 mediante subinterfaces (router-on-a-stick) hacia SW1, y sale hacia R3-DHCP por Gig0/0/0.
+
+TAREAS QUE CUBRE
+1 (hostname y banner), 3 (enrutamiento entre VLANs), 4 (HSRP), 6 (direccionamiento), 7 (DHCP relay), 9 (rutas estáticas)
+
+Paso 1: Configuré el nombre del equipo y el banner.
+enable
+configure terminal
+hostname R1
+banner motd #Diomedes Pimentel Hinojosa- 20252113#
+
+Paso 2: Levanté la interfaz física hacia SW1 y creé una subinterfaz por VLAN con encapsulación dot1Q. Usé la segunda dirección utilizable de cada red (21.13.64.2 y 21.13.75.34) para R1 y configuré HSRP con la primera dirección utilizable como gateway virtual (21.13.64.1 y 21.13.75.33). R1 queda con prioridad 100 (standby) y preempt. Agregué ip helper-address hacia R3-DHCP (21.13.75.101) para que los clientes reciban IP.
+interface g0/0
+ no shutdown
+ exit
+interface g0/0.300
+ encapsulation dot1Q 300
+ ip address 21.13.64.2 255.255.248.0
+ ip helper-address 21.13.75.101
+ standby 30 ip 21.13.64.1
+ standby 30 priority 100
+ standby 30 preempt
+ exit
+interface g0/0.500
+ encapsulation dot1Q 500
+ ip address 21.13.75.34 255.255.255.224
+ ip helper-address 21.13.75.101
+ standby 50 ip 21.13.75.33
+ standby 50 priority 100
+ standby 50 preempt
+ exit
+interface g0/0.999
+ encapsulation dot1Q 999 native
+ exit
+
+Paso 3: Configuré el enlace punto a punto hacia R3-DHCP (21.13.75.100/30).
+interface g0/0/0
+ ip address 21.13.75.102 255.255.255.252
+ no shutdown
+ exit
+
+Paso 4: Configuré las rutas estáticas hacia todas las redes remotas y una ruta predeterminada hacia R3-DHCP.
+ip route 21.13.74.0 255.255.255.128 21.13.75.101
+ip route 21.13.74.128 255.255.255.128 21.13.75.101
+ip route 21.13.75.0 255.255.255.224 21.13.75.101
+ip route 21.13.75.64 255.255.255.224 21.13.75.101
+ip route 21.13.72.0 255.255.254.0 21.13.75.101
+ip route 21.13.75.96 255.255.255.252 21.13.75.101
+ip route 21.13.75.104 255.255.255.252 21.13.75.101
+ip route 0.0.0.0 0.0.0.0 21.13.75.101
+end
+write memory
+
+PRUEBAS
+show standby brief (R1 debe estar en Standby en los grupos 30 y 50)
+show ip interface brief
+show ip route
+ping 21.13.75.101
+ping 8.8.8.8

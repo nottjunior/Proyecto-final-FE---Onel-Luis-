@@ -1,0 +1,118 @@
+==============================================================
+PROYECTO FINAL - FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+Instituto Tecnológico de las Américas (ITLA)
+Profesor: Onel Luis Pelegrino
+Estudiante: Diomedes Pimentel Hinojosa
+Matrícula: 20252113
+Dispositivo: SW3
+Rol: Switch de acceso (servidores, empleados, finanzas y TI)
+Video: Video 1 (capa 2) y Video 3 (seguridad)
+==============================================================
+
+FUNCIÓN DEL DISPOSITIVO
+Conecta los servidores y las PCs de las VLAN 2 a 5 y sube al SWM1 por el EtherChannel 2.
+
+TAREAS QUE CUBRE
+1 (hostname y banner), 2 (VLANs), 8 (LACP con SWM1), 13 y 14 (seguridad y port-security con máximo 2 MAC)
+
+Paso 1: Configuré el nombre del equipo y el banner.
+enable
+configure terminal
+hostname SW3
+banner motd #Diomedes Pimentel Hinojosa- 20252113#
+
+Paso 2: Configuré Rapid-PVST y creé las VLAN de la tabla.
+spanning-tree mode rapid-pvst
+vlan 2
+ name Servidores
+vlan 3
+ name Empleados
+vlan 4
+ name Finanzas
+vlan 5
+ name TI
+vlan 6
+ name WIFI
+vlan 7
+ name Nativa
+ exit
+
+Paso 3: Asigné los puertos de acceso a su VLAN según la tabla. Los puertos del 19 al 24 los dejé en la VLAN 7 (sin uso).
+interface range f0/1-3
+ switchport mode access
+ switchport access vlan 2
+interface range f0/4-8
+ switchport mode access
+ switchport access vlan 3
+interface range f0/9-11
+ switchport mode access
+ switchport access vlan 4
+interface range f0/12-13
+ switchport mode access
+ switchport access vlan 5
+interface range f0/14-18
+ switchport mode access
+ switchport access vlan 6
+interface range f0/19-24
+ switchport mode access
+ switchport access vlan 7
+ exit
+
+Paso 4: Configuré el EtherChannel 2 con LACP hacia SWM1 y el trunk con VLAN nativa 7.
+interface range g0/1-2
+ channel-group 2 mode active
+ exit
+interface port-channel 2
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 2-7
+ end
+write memory
+
+Paso 5: Apliqué la seguridad (tareas 13 y 14): control de acceso por consola, DHCP snooping y Dynamic ARP Inspection en las VLAN 3 a 6 (confiando solo en los enlaces hacia SWM1), port-security con máximo 2 MAC y violación shutdown, portfast con BPDU guard y puertos sin uso apagados. No activé DAI en la VLAN 2 porque los servidores tienen IP estática.
+configure terminal
+line console 0
+ password Cisco123
+ login
+ exec-timeout 5 0
+ exit
+ip dhcp snooping
+no ip dhcp snooping information option
+ip dhcp snooping vlan 3-6
+ip arp inspection vlan 3-6
+interface port-channel 2
+ ip dhcp snooping trust
+ ip arp inspection trust
+ exit
+interface range g0/1-2
+ switchport nonegotiate
+ ip dhcp snooping trust
+ ip arp inspection trust
+ exit
+interface range f0/1-18
+ switchport mode access
+ switchport nonegotiate
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation shutdown
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ ip dhcp snooping limit rate 15
+ no shutdown
+ exit
+interface range f0/19-24
+ switchport mode access
+ shutdown
+ end
+write memory
+
+PRUEBAS
+show etherchannel summary
+show vlan brief
+show interfaces trunk
+show interfaces status
+show port-security
+show ip dhcp snooping
+show ip dhcp snooping binding
+show ip arp inspection

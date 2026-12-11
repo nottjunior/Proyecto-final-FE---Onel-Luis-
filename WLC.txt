@@ -1,0 +1,37 @@
+==============================================================
+PROYECTO FINAL - FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+Instituto Tecnológico de las Américas (ITLA)
+Profesor: Onel Luis Pelegrino
+Estudiante: Diomedes Pimentel Hinojosa
+Matrícula: 20252113
+Dispositivo: WLC (Wireless LAN Controller) y puntos de acceso
+Rol: Controlador inalámbrico
+Video: Video 3
+==============================================================
+
+(Ajusta los pasos a lo que hiciste en pantalla si algún nombre de campo fue distinto.)
+
+TAREAS QUE CUBRE
+11 (tres perfiles inalámbricos y qué muestra cada AP), 12 (WPA2-Personal Cisco123 y acceso con Admin/Cisco123)
+
+Paso 1: Conecté el WLC a SW4 (puerto en la VLAN 6) y configuré su IP de management: 21.13.72.2, máscara 255.255.254.0 y gateway 21.13.72.1. La IP está dentro del rango excluido del DHCP, así que no hay conflicto.
+
+Paso 2: Desde Admin_TI abrí el navegador en http://21.13.72.2 y completé el asistente "Set Up Controller", donde creé el usuario Admin con la contraseña Cisco123 (tarea 12).
+
+Paso 3: Creé las redes inalámbricas con seguridad WPA2 Personal y contraseña Cisco123, con la VLAN de management (VLAN 6):
+Corporativos
+Biblioteca
+Campus
+
+Paso 4: Verifiqué que los dos APs (AP-BIBLIOTECA y AP-LOBBY) se registraron en el WLC. Reciben IP por DHCP de R3-DHCP y encuentran el WLC con la opción 43.
+
+Paso 5: Asigné los perfiles a cada AP (tarea 11):
+AP-BIBLIOTECA muestra Corporativos y Biblioteca
+AP-LOBBY muestra Campus y Corporativos
+
+PRUEBAS
+Acceso al WLC desde Admin_TI con Admin y Cisco123
+Lista de APs registrados en el WLC
+Cada laptop conectada a su SSID con IP del rango 21.13.72.0/23
+Ping desde cada laptop a 21.13.74.130 y a 8.8.8.8
+Verificar que Biblioteca solo ve Corporativos y Biblioteca, y que Campus ve Campus y Corporativos

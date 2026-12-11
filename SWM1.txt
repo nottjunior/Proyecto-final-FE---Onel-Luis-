@@ -1,0 +1,141 @@
+==============================================================
+PROYECTO FINAL - FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+Instituto Tecnológico de las Américas (ITLA)
+Profesor: Onel Luis Pelegrino
+Estudiante: Diomedes Pimentel Hinojosa
+Matrícula: 20252113
+Dispositivo: SWM1
+Rol: Switch multicapa (núcleo, enrutamiento entre VLANs, SSH)
+Video: Video 1 (capa 2), Video 2 (capa 3) y Video 3 (seguridad)
+==============================================================
+
+FUNCIÓN DEL DISPOSITIVO
+Enruta entre las VLAN 2 a 6, retransmite las solicitudes DHCP hacia R3-DHCP, es el único equipo con acceso SSH, es raíz de spanning-tree para las VLAN 2 a 7 y se conecta a R3-DHCP por un enlace enrutado.
+
+TAREAS QUE CUBRE
+1 (SSH, usuarios y banner), 2 (VLANs), 3 (enrutamiento entre VLANs), 6 (direccionamiento), 7 (DHCP relay), 8 (LACP con SW3), 9 (rutas estáticas), 13 (seguridad)
+
+Paso 1: Configuré el nombre del equipo, el mensaje de advertencia con mi nombre y matrícula y la contraseña cifrada del modo privilegiado.
+enable
+configure terminal
+hostname SWM1
+banner motd #Diomedes Pimentel Hinojosa- 20252113#
+enable secret Cisco123
+service password-encryption
+
+Paso 2: Configuré el acceso por SSH solo en este equipo, con los usuarios Admin y 20252113 y la contraseña cifrada Cisco123. Definí antes el nombre de dominio porque sin él el switch no puede generar las claves RSA.
+ip domain-name itla.edu.do
+no ip domain-lookup
+username Admin secret Cisco123
+username 20252113 secret Cisco123
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line vty 0 15
+ transport input ssh
+ login local
+ exit
+
+Paso 3: Configuré Rapid-PVST y puse a SWM1 como raíz de las VLAN 2 a 7 con prioridad 4096.
+spanning-tree mode rapid-pvst
+spanning-tree vlan 2-7 priority 4096
+
+Paso 4: Creé las VLAN de la tabla. A la VLAN WIFI, que no trae número en la tabla, le asigné la 6.
+vlan 2
+ name Servidores
+vlan 3
+ name Empleados
+vlan 4
+ name Finanzas
+vlan 5
+ name TI
+vlan 6
+ name WIFI
+vlan 7
+ name Nativa
+ exit
+
+Paso 5: Configuré el EtherChannel 2 con LACP (modo active) hacia SW3, y el trunk hacia SW4, con VLAN nativa 7 y solo las VLAN necesarias.
+interface range g1/0/22-23
+ channel-group 2 mode active
+ exit
+interface port-channel 2
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 2-7
+ exit
+interface g1/0/24
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 6,7
+ exit
+
+Paso 6: Activé el enrutamiento de capa 3 y creé una SVI por VLAN, que funciona como gateway de cada red. En las VLAN con clientes DHCP agregué ip helper-address hacia R3-DHCP (21.13.75.97), que es el servidor DHCP.
+ip routing
+interface vlan 2
+ ip address 21.13.74.129 255.255.255.128
+ no shutdown
+interface vlan 3
+ ip address 21.13.74.1 255.255.255.128
+ ip helper-address 21.13.75.97
+ no shutdown
+interface vlan 4
+ ip address 21.13.75.1 255.255.255.224
+ ip helper-address 21.13.75.97
+ no shutdown
+interface vlan 5
+ ip address 21.13.75.65 255.255.255.224
+ ip helper-address 21.13.75.97
+ no shutdown
+interface vlan 6
+ ip address 21.13.72.1 255.255.254.0
+ ip helper-address 21.13.75.97
+ no shutdown
+ exit
+
+Paso 7: Convertí el puerto Gig1/1/1 en puerto enrutado y le asigné la IP del enlace punto a punto hacia R3-DHCP (21.13.75.96/30).
+interface g1/1/1
+ no switchport
+ ip address 21.13.75.98 255.255.255.252
+ no shutdown
+ exit
+
+Paso 8: Configuré el enrutamiento estático hacia las redes que están detrás de R3-DHCP y una ruta predeterminada para salir a Internet.
+ip route 21.13.64.0 255.255.248.0 21.13.75.97
+ip route 21.13.75.32 255.255.255.224 21.13.75.97
+ip route 21.13.75.100 255.255.255.252 21.13.75.97
+ip route 21.13.75.104 255.255.255.252 21.13.75.97
+ip route 0.0.0.0 0.0.0.0 21.13.75.97
+end
+write memory
+
+Paso 9: Apliqué la seguridad del switch (tarea 13): control de acceso por consola con tiempo de inactividad, DTP desactivado en los trunks, root guard en los enlaces hacia abajo y puertos sin uso apagados.
+configure terminal
+line console 0
+ password Cisco123
+ login
+ exec-timeout 5 0
+ exit
+interface range g1/0/22-24
+ switchport nonegotiate
+ exit
+interface port-channel 2
+ spanning-tree guard root
+ exit
+interface g1/0/24
+ spanning-tree guard root
+ exit
+interface range g1/0/1-21 , g1/1/2-4
+ switchport mode access
+ shutdown
+ end
+write memory
+
+PRUEBAS
+show ip interface brief
+show vlan brief
+show etherchannel summary
+show spanning-tree vlan 6
+show ip route
+show ip ssh
+ssh -l Admin 21.13.75.65 (desde Admin_TI; debe mostrar el banner)
+ping 21.13.72.2 y ping 8.8.8.8

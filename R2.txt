@@ -1,0 +1,72 @@
+==============================================================
+PROYECTO FINAL - FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+Instituto Tecnológico de las Américas (ITLA)
+Profesor: Onel Luis Pelegrino
+Estudiante: Diomedes Pimentel Hinojosa
+Matrícula: 20252113
+Dispositivo: R2
+Rol: Router de distribución, HSRP activo (VLAN 300 y 500)
+Video: Video 2 (enrutamiento, DHCP relay y HSRP)
+==============================================================
+
+FUNCIÓN DEL DISPOSITIVO
+Es el router activo de HSRP para las VLAN 300 y 500 mediante subinterfaces hacia SW2, y sale hacia R3-DHCP por Gig0/1/0.
+
+TAREAS QUE CUBRE
+1 (hostname y banner), 3 (enrutamiento entre VLANs), 4 (R2 como router activo), 6 (direccionamiento), 7 (DHCP relay), 9 (rutas estáticas)
+
+Paso 1: Configuré el nombre del equipo y el banner.
+enable
+configure terminal
+hostname R2
+banner motd #Diomedes Pimentel Hinojosa- 20252113#
+
+Paso 2: Levanté la interfaz física hacia SW2 y creé una subinterfaz por VLAN con encapsulación dot1Q. Usé la tercera dirección utilizable de cada red (21.13.64.3 y 21.13.75.35) para R2 y configuré HSRP con el mismo gateway virtual que R1. R2 tiene prioridad 110 con preempt, así que es el router activo (tarea 4). Agregué ip helper-address hacia R3-DHCP (21.13.75.105).
+interface g0/1
+ no shutdown
+ exit
+interface g0/1.300
+ encapsulation dot1Q 300
+ ip address 21.13.64.3 255.255.248.0
+ ip helper-address 21.13.75.105
+ standby 30 ip 21.13.64.1
+ standby 30 priority 110
+ standby 30 preempt
+ exit
+interface g0/1.500
+ encapsulation dot1Q 500
+ ip address 21.13.75.35 255.255.255.224
+ ip helper-address 21.13.75.105
+ standby 50 ip 21.13.75.33
+ standby 50 priority 110
+ standby 50 preempt
+ exit
+interface g0/1.999
+ encapsulation dot1Q 999 native
+ exit
+
+Paso 3: Configuré el enlace punto a punto hacia R3-DHCP (21.13.75.104/30).
+interface g0/1/0
+ ip address 21.13.75.106 255.255.255.252
+ no shutdown
+ exit
+
+Paso 4: Configuré las rutas estáticas hacia todas las redes remotas y una ruta predeterminada hacia R3-DHCP.
+ip route 21.13.74.0 255.255.255.128 21.13.75.105
+ip route 21.13.74.128 255.255.255.128 21.13.75.105
+ip route 21.13.75.0 255.255.255.224 21.13.75.105
+ip route 21.13.75.64 255.255.255.224 21.13.75.105
+ip route 21.13.72.0 255.255.254.0 21.13.75.105
+ip route 21.13.75.96 255.255.255.252 21.13.75.105
+ip route 21.13.75.100 255.255.255.252 21.13.75.105
+ip route 0.0.0.0 0.0.0.0 21.13.75.105
+end
+write memory
+
+PRUEBAS
+show standby brief (R2 debe estar en Active en los grupos 30 y 50)
+show ip interface brief
+show ip route
+ping 21.13.75.105
+ping 8.8.8.8
+Prueba de failover: ping -t 8.8.8.8 desde Docente, shutdown en g0/1 de R2 (R1 pasa a Active) y luego no shutdown (R2 recupera Active por el preempt)

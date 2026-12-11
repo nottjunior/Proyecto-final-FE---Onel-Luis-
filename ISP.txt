@@ -1,0 +1,42 @@
+==============================================================
+PROYECTO FINAL - FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+Instituto Tecnológico de las Américas (ITLA)
+Profesor: Onel Luis Pelegrino
+Estudiante: Diomedes Pimentel Hinojosa
+Matrícula: 20252113
+Dispositivo: ISP
+Rol: Router del proveedor de Internet
+Video: Video 2 (enrutamiento)
+==============================================================
+
+FUNCIÓN DEL DISPOSITIVO
+Simula el proveedor de Internet: se conecta a R3-DHCP por 209.165.200.224/29 y al servidor Google por 8.8.8.0/24.
+
+TAREAS QUE CUBRE
+1 (hostname y banner), 6 (direccionamiento), 9 y 10 (salida a Internet)
+
+Paso 1: Configuré el nombre del equipo y el banner.
+enable
+configure terminal
+hostname ISP
+banner motd #Diomedes Pimentel Hinojosa- 20252113#
+
+Paso 2: Configuré las dos interfaces: el enlace /29 hacia R3-DHCP y la red 8.8.8.0/24 donde está el servidor Google.
+interface g0/0/0
+ ip address 209.165.200.226 255.255.255.248
+ no shutdown
+interface g0/0
+ ip address 8.8.8.1 255.255.255.0
+ no shutdown
+ exit
+
+Paso 3: Configuré una ruta estática de retorno hacia todas las redes internas (21.13.0.0/16) por R3-DHCP, para que los pings desde la red lleguen y regresen.
+ip route 21.13.0.0 255.255.0.0 209.165.200.225
+end
+write memory
+
+PRUEBAS
+show ip interface brief
+show ip route
+ping 209.165.200.225
+ping 8.8.8.8

@@ -1,0 +1,94 @@
+==============================================================
+PROYECTO FINAL - FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+Instituto Tecnológico de las Américas (ITLA)
+Profesor: Onel Luis Pelegrino
+Estudiante: Diomedes Pimentel Hinojosa
+Matrícula: 20252113
+Dispositivo: R3-DHCP
+Rol: Router central: servidor DHCP, rutas estáticas y salida a Internet
+Video: Video 2 (enrutamiento y DHCP)
+==============================================================
+
+FUNCIÓN DEL DISPOSITIVO
+Es el servidor DHCP de toda la red (tarea 7), conecta con R1, R2, SWM1 y el ISP, y tiene la ruta predeterminada hacia el ISP (tarea 10).
+
+TAREAS QUE CUBRE
+1 (hostname y banner), 6 (direccionamiento), 7 (DHCP), 9 (rutas estáticas), 10 (ruta predeterminada hacia el ISP)
+
+Paso 1: Configuré el nombre del equipo y el banner.
+enable
+configure terminal
+hostname R3-DHCP
+banner motd #Diomedes Pimentel Hinojosa- 20252113#
+
+Paso 2: Configuré las cuatro interfaces: los enlaces /30 hacia R1, R2 y SWM1, y el enlace /29 hacia el ISP.
+interface g0/0/0
+ ip address 21.13.75.101 255.255.255.252
+ no shutdown
+interface g0/1/0
+ ip address 21.13.75.105 255.255.255.252
+ no shutdown
+interface g0/2/0
+ ip address 21.13.75.97 255.255.255.252
+ no shutdown
+interface g0/3/0
+ ip address 209.165.200.225 255.255.255.248
+ no shutdown
+ exit
+
+Paso 3: Excluí del reparto DHCP las direcciones fijas (gateways, IPs de R1 y R2, y el rango del WLC) y creé un pool por cada red de clientes. El pool WIFI incluye la opción 43 con la IP del WLC para que los APs lo encuentren.
+ip dhcp excluded-address 21.13.64.1 21.13.64.3
+ip dhcp excluded-address 21.13.75.33 21.13.75.35
+ip dhcp excluded-address 21.13.74.1
+ip dhcp excluded-address 21.13.75.1
+ip dhcp excluded-address 21.13.75.65
+ip dhcp excluded-address 21.13.72.1 21.13.72.10
+ip dhcp pool DOCENTES-ESTUDIANTES
+ network 21.13.64.0 255.255.248.0
+ default-router 21.13.64.1
+ dns-server 21.13.74.131
+ip dhcp pool ACADEMICOS
+ network 21.13.75.32 255.255.255.224
+ default-router 21.13.75.33
+ dns-server 21.13.74.131
+ip dhcp pool EMPLEADOS
+ network 21.13.74.0 255.255.255.128
+ default-router 21.13.74.1
+ dns-server 21.13.74.131
+ip dhcp pool FINANZAS
+ network 21.13.75.0 255.255.255.224
+ default-router 21.13.75.1
+ dns-server 21.13.74.131
+ip dhcp pool TI
+ network 21.13.75.64 255.255.255.224
+ default-router 21.13.75.65
+ dns-server 21.13.74.131
+ip dhcp pool WIFI
+ network 21.13.72.0 255.255.254.0
+ default-router 21.13.72.1
+ dns-server 21.13.74.131
+ option 43 ip 21.13.72.2
+ exit
+
+Paso 4: Configuré las rutas estáticas. Las VLAN 300 y 500 van por R2 (router activo) con una ruta flotante de respaldo por R1 (distancia administrativa 10). Las redes detrás de SWM1 van por SWM1. Por último, la ruta predeterminada hacia el ISP.
+ip route 21.13.64.0 255.255.248.0 21.13.75.106
+ip route 21.13.75.32 255.255.255.224 21.13.75.106
+ip route 21.13.64.0 255.255.248.0 21.13.75.102 10
+ip route 21.13.75.32 255.255.255.224 21.13.75.102 10
+ip route 21.13.74.0 255.255.255.128 21.13.75.98
+ip route 21.13.74.128 255.255.255.128 21.13.75.98
+ip route 21.13.75.0 255.255.255.224 21.13.75.98
+ip route 21.13.75.64 255.255.255.224 21.13.75.98
+ip route 21.13.72.0 255.255.254.0 21.13.75.98
+ip route 0.0.0.0 0.0.0.0 209.165.200.226
+end
+write memory
+
+PRUEBAS
+show ip interface brief
+show ip route
+show ip dhcp binding
+show ip dhcp pool
+ping 21.13.75.98
+ping 209.165.200.226
+ping 8.8.8.8
